@@ -8,3 +8,5 @@ flags.jsonl
 registry.json
 *.egg-info/
 dbt_project/.user.yml
+site-build/
+site/

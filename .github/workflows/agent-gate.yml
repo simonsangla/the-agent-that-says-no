@@ -30,9 +30,20 @@ jobs:
       - name: Ask the agent the golden questions, write the registry
         if: always()
         run: python -m agent_says_no.cli wh.duckdb registry.json
+      - name: Static site (dbt docs + lineage + metric state)
+        if: always()
+        env: { DBT_PROFILES_DIR: dbt_project, DBT_DUCKDB_PATH: wh.duckdb }
+        run: |
+          dbt docs generate --project-dir dbt_project --target-path "$PWD/site-build"
+          python scripts/build_site.py site-build/manifest.json registry.json site/index.html
+          mkdir -p site/dbt-docs
+          cp site-build/index.html site-build/manifest.json site-build/catalog.json site/dbt-docs/
       - name: Unit and integration tests
         if: always()
         run: python -m pytest -q
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: registry, path: registry.json }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: site, path: site }
