@@ -1,0 +1,35 @@
+name: agent-gate
+on:
+  push:
+    branches: [main]
+  pull_request:
+  repository_dispatch:
+    types: [data-refresh]   # called by the pipeline that refreshes the warehouse
+  schedule:
+    - cron: "17 5 * * *"    # daily safety net
+  workflow_dispatch:
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -e . pytest
+      - name: Unit and integration tests
+        run: python -m pytest -q
+      - name: Build warehouse (dbt seed + run)
+        env: { DBT_PROFILES_DIR: dbt_project, DBT_DUCKDB_PATH: wh.duckdb }
+        run: |
+          dbt seed --project-dir dbt_project
+          dbt run --project-dir dbt_project
+      - name: dbt test - warehouse vs business-signed expected values
+        env: { DBT_PROFILES_DIR: dbt_project, DBT_DUCKDB_PATH: wh.duckdb }
+        run: dbt test --project-dir dbt_project
+      - name: Ask the agent the golden questions, write the registry
+        if: always()
+        run: python -m agent_says_no.cli wh.duckdb registry.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: registry, path: registry.json }
