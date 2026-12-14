@@ -106,3 +106,30 @@ def test_cli_writes_the_page(tmp_path, manifest):
     out = tmp_path / "p" / "index.html"
     subprocess.run([sys.executable, str(ROOT / "scripts/build_story.py"), str(m), str(r), str(out)], check=True)
     assert "The agent that says no" in out.read_text()
+
+
+def test_story_refuses_to_render_a_clean_column_that_is_not_clean(manifest):
+    runs = json.loads(json.dumps(RUNS))
+    runs["clean"]["replies"][REVENUE_Q] = RUNS["drill"]["replies"][REVENUE_Q]
+    with pytest.raises(ValueError):
+        render_story(manifest, runs)
+
+
+def test_story_refuses_to_render_when_the_drill_shows_no_refusal(manifest):
+    runs = json.loads(json.dumps(RUNS))
+    runs["drill"]["registry"] = RUNS["clean"]["registry"]
+    runs["drill"]["replies"][REVENUE_Q] = RUNS["clean"]["replies"][REVENUE_Q]
+    with pytest.raises(ValueError):
+        render_story(manifest, runs)
+
+
+def test_story_claims_only_what_a_recorded_run_shows(manifest):
+    html = render_story(manifest, RUNS)
+    assert "checks are green" not in html and "checks are red" not in html
+    assert "On the main branch, a gap also opens a GitHub issue" in html
+    assert "a GitHub issue is opened" not in html
+    assert "fails" in html and "refuse that question" in html
+
+
+def test_empty_manifest_still_renders(manifest):
+    assert "<svg" in render_story({"nodes": {}}, RUNS)
