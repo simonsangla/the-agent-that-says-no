@@ -58,9 +58,9 @@ RUNS = {"clean": {"figures": {"total_revenue_eur": 417.0},
                   "replies": {REVENUE_Q: {"text": "417.0", "value": 417.0, "refused": False}}, "flags": [],
                   "registry": {"total_revenue_eur": {"status": "served", "reason": ""}}},
         "drill": {"figures": {"total_revenue_eur": 480.0},
-                  "replies": {REVENUE_Q: {"text": "I won't answer on 'total_revenue_eur': warehouse 480.0 vs expected 417.0 (tolerance 1%); agent answered 480.0 vs expected 417.0 (tolerance 1%). I spotted a deviation, it may need correcting. Flag recorded for the data owner.", "value": None, "refused": True}},
-                  "flags": [{"metric": "total_revenue_eur", "question": REVENUE_Q, "reason": "warehouse 480.0 vs expected 417.0 (tolerance 1%)"}],
-                  "registry": {"total_revenue_eur": {"status": "refused", "reason": "warehouse 480.0 vs expected 417.0 (tolerance 1%)"}}}}
+                  "replies": {REVENUE_Q: {"text": "I won't answer on 'total_revenue_eur': the data shows 480.0 but the business expects 417.0 (tolerance 1%). I spotted a deviation, it may need correcting. Flag recorded for the data owner.", "value": None, "refused": True}},
+                  "flags": [{"metric": "total_revenue_eur", "question": REVENUE_Q, "reason": "the data shows 480.0 but the business expects 417.0 (tolerance 1%)"}],
+                  "registry": {"total_revenue_eur": {"status": "refused", "reason": "the data shows 480.0 but the business expects 417.0 (tolerance 1%)"}}}}
 
 
 def test_story_shows_both_real_cases_with_the_numbers(manifest):
@@ -71,7 +71,7 @@ def test_story_shows_both_real_cases_with_the_numbers(manifest):
 
 def test_story_refusal_text_states_the_figures_once(manifest):
     html = render_story(manifest, RUNS)
-    assert html.count("agent answered 480.0") == 0 and html.count("against an expected 417.0") <= 1
+    assert html.count("the business expects 417.0") == 1
 
 
 def test_story_has_no_technical_vocabulary_in_visible_text(manifest):

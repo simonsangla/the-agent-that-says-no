@@ -34,7 +34,8 @@ def eval_agent(agent: Agent, golden: list[dict], reg: Registry, tries: int = 3) 
         for _ in range(tries):
             got = agent.answer(g["question"])
             if not within_tolerance(g["expected_value"], got, g["tolerance"]):
-                reg.refuse(g["metric"], f"agent answered {got} vs expected {g['expected_value']} (tolerance {g['tolerance']:.0%})")
+                if reg.is_served(g["metric"]):  # already refused by the data check: one explanation is enough
+                    reg.refuse(g["metric"], f"the assistant answered {got} but the business expects {g['expected_value']} (tolerance {g['tolerance']:.0%})")
                 break
     return reg
 
