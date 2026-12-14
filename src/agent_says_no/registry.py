@@ -2,6 +2,8 @@
 import json
 from pathlib import Path
 
+from .compare import within_tolerance
+
 
 class Registry:
     def __init__(self, state: dict):
@@ -17,6 +19,14 @@ class Registry:
         if old.get("status") == "refused" and old["reason"]:
             reason = f"{old['reason']}; {reason}"
         self._state[metric] = {"status": "refused", "reason": reason}
+
+    def lift(self, metric: str, signed_by: str, validated_value: float, warehouse_value: float, tolerance: float) -> None:
+        """Only a named business signer, validating the value the warehouse actually holds, lifts a refusal."""
+        if not signed_by or not signed_by.strip():
+            raise ValueError("a refusal is lifted only by a named business signer")
+        if not within_tolerance(validated_value, warehouse_value, tolerance):
+            raise ValueError(f"the signed value {validated_value} does not match the warehouse {warehouse_value}")
+        self._state[metric] = {"status": "served", "reason": ""}
 
     def is_served(self, metric: str) -> bool:
         return self._state.get(metric, {}).get("status") == "served"
