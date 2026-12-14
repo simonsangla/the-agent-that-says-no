@@ -69,7 +69,8 @@ def test_dbt_test_fails_when_a_golden_metric_has_no_definition(tmp_path):
     import os
     env = dict(os.environ, DBT_PROFILES_DIR=str(tmp_path / "dbt_project"), DBT_DUCKDB_PATH=str(db))
     dbt = str(Path(sys.executable).parent / "dbt")
-    subprocess.run([dbt, "seed", "--project-dir", str(tmp_path / "dbt_project")], env=env, check=True, capture_output=True)
-    subprocess.run([dbt, "run", "--project-dir", str(tmp_path / "dbt_project")], env=env, check=True, capture_output=True)
+    for cmd in ("seed", "run"):
+        b = subprocess.run([dbt, cmd, "--project-dir", str(tmp_path / "dbt_project")], env=env, capture_output=True, text=True)
+        assert b.returncode == 0, b.stdout
     r = run_dbt_test(db)
     assert r.returncode != 0 and "assert_every_golden_metric_is_defined" in r.stdout

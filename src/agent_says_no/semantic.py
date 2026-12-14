@@ -28,7 +28,7 @@ def render(db) -> tuple[str, str]:
 
 
 def allowed_metrics(instructions: str) -> set[str]:
-    return set(re.findall(r"^- `([a-z_]+)`:", instructions, flags=re.M))
+    return set(re.findall(r"^- `([A-Za-z0-9_]+)`:", instructions, flags=re.M))
 
 
 if __name__ == "__main__":
