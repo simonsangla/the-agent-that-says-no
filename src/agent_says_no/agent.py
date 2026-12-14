@@ -47,8 +47,8 @@ class Reply:
 
 
 class ServingAgent:
-    def __init__(self, inner: Agent, reg: Registry, golden: list[dict], flags_path):
-        self.inner, self.reg, self.flags_path = inner, reg, flags_path
+    def __init__(self, inner: Agent, reg: Registry, golden: list[dict], flags_path, allowed=None):
+        self.inner, self.reg, self.flags_path, self.allowed = inner, reg, flags_path, allowed
         self.q2m = {g["question"]: g["metric"] for g in golden}
 
     def ask(self, question: str) -> Reply:
@@ -57,6 +57,10 @@ class ServingAgent:
             why = "question not covered by a validated metric"
             self._flag(metric, question, why)
             return Reply(f"I won't answer: {why}. Flag recorded.", None, True)
+        if self.allowed is not None and metric not in self.allowed:
+            why = "metric not in the agent's instructions"
+            self._flag(metric, question, why)
+            return Reply(f"I won't answer on '{metric}': {why}. Flag recorded.", None, True)
         value = self.inner.answer(question) if self.reg.is_served(metric) else None
         if value is None:
             why = self.reg.reason(metric) if not self.reg.is_served(metric) else "agent returned no value"
