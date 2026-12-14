@@ -20,7 +20,7 @@ jobs:
     steps:
       - name: Fetch the GitHub OIDC token into a file (not printed)
         run: |
-          curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL" \
+          curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" \
             | python3 -c 'import json,sys; sys.stdout.write(json.load(sys.stdin)["value"])' > "$RUNNER_TEMP/id-token"
       - name: One cheap message through federation
         run: |
