@@ -61,6 +61,7 @@ jobs:
         with: { name: pages, path: public }
   alert:
     needs: gate
+    concurrency: { group: agent-alert, cancel-in-progress: false }
     if: ${{ always() && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

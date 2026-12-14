@@ -30,7 +30,8 @@ def main(registry_path: str, run_url: str) -> int:
     def gh(*a):
         return subprocess.run(["gh", *a], capture_output=True, text=True, check=True).stdout
     registry = json.loads(p.read_text())
-    issues = json.loads(gh("api", f"repos/{{owner}}/{{repo}}/issues?state=open&labels={LABEL}&per_page=100") or "[]")
+    listing = gh("api", f"repos/{{owner}}/{{repo}}/issues?state=open&labels={LABEL}&per_page=100", "--paginate", "--jq", ".[]")
+    issues = [json.loads(l) for l in listing.splitlines() if l.strip()]
     open_issues = {i["title"]: i["number"] for i in issues if "pull_request" not in i}
     to_open, to_close = plan(registry, open_issues)
     for title, reason in to_open:

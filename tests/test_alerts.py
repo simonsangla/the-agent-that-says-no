@@ -40,7 +40,7 @@ class FakeGh:
         a_ = cmd[1:]
         out = ""
         if a_[0] == "api" and "-X" not in a_ and "POST" not in a_ and "PATCH" not in a_:
-            out = json.dumps(self.open)
+            out = "\n".join(json.dumps(i) for i in self.open)
         return subprocess.CompletedProcess(cmd, 0, stdout=out, stderr="")
 
 
@@ -51,6 +51,10 @@ def test_main_creates_the_issue_through_the_rest_api(tmp_path, monkeypatch):
     posts = [c for c in fake.calls if "POST" in c]
     assert len(posts) == 1 and any("Agent refuses: total_revenue_eur" in x for x in posts[0])
     assert any("agent-alert" in x for x in posts[0])
+    body = next(x for x in posts[0] if x.startswith("body="))
+    assert "480.0 vs expected 417.0" in body and "https://example/run/1" in body
+    get = next(c for c in fake.calls if c[0] == "api" and "POST" not in c)
+    assert "state=open" in get[1] and "labels=agent-alert" in get[1] and "--paginate" in get
 
 
 def test_main_without_a_registry_does_nothing(tmp_path, monkeypatch):
@@ -62,7 +66,8 @@ def test_main_closes_a_resolved_alert(tmp_path, monkeypatch):
     reg = tmp_path / "r.json"; reg.write_text(json.dumps({"total_revenue_eur": {"status": "served", "reason": ""}}))
     fake = FakeGh([{"number": 5, "title": "Agent refuses: total_revenue_eur"}]); monkeypatch.setattr(a.subprocess, "run", fake)
     a.main(str(reg), "u")
-    assert any("PATCH" in c and "repos/{owner}/{repo}/issues/5" in c for c in fake.calls)
+    patch = next(c for c in fake.calls if "PATCH" in c)
+    assert "repos/{owner}/{repo}/issues/5" in patch and "state=closed" in patch
 
 
 def _wf():
@@ -87,3 +92,13 @@ def test_drill_input_seeds_a_drift_only_when_asked():
     drill = next(s for s in steps if s.get("name", "").startswith("Seed a drift"))
     assert "inputs.seed_drift" in drill["if"]
     assert names.index(drill["name"]) < names.index("Build warehouse (dbt seed + run)")
+
+
+def test_main_does_not_open_a_duplicate_and_ignores_pull_requests_in_the_listing(tmp_path, monkeypatch):
+    reg = tmp_path / "r.json"; reg.write_text(json.dumps(REG))
+    fake = FakeGh([{"number": 9, "title": "Agent refuses: total_revenue_eur"}]); monkeypatch.setattr(a.subprocess, "run", fake)
+    a.main(str(reg), "u")
+    assert not any("POST" in c for c in fake.calls)
+    fake2 = FakeGh([{"number": 9, "title": "Agent refuses: total_revenue_eur", "pull_request": {}}]); monkeypatch.setattr(a.subprocess, "run", fake2)
+    a.main(str(reg), "u")
+    assert any("POST" in c for c in fake2.calls)  # a PR with that title is not an alert
