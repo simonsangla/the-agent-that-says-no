@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 AGENT = "agent: serve or refuse + flag"
+REGISTRY = "registry.json (served / refused)"
 KINDS = ("seed", "model", "test")
 
 
@@ -37,7 +38,7 @@ def _layers(edges):
 
 def _svg(manifest):
     edges = [(a.split(".")[-1], b.split(".")[-1]) for a, b in edges_from_manifest(manifest)]
-    edges.append(("golden_check", AGENT))
+    edges += [("golden_check", REGISTRY), (REGISTRY, AGENT)]  # cli.py builds the registry from golden_check; the serving agent reads it
     depth = _layers(edges)
     cols = {}
     for n, d in sorted(depth.items()):
@@ -63,7 +64,7 @@ def _svg(manifest):
 def render_site(manifest: dict, registry: dict) -> str:
     if registry:
         rows = "\n".join(
-            f'<tr class="{r["status"]}"><td>{html.escape(m)}</td><td>{r["status"].upper()}</td><td>{html.escape(r["reason"])}</td></tr>'
+            f'<tr class="{html.escape(r["status"])}"><td>{html.escape(m)}</td><td>{html.escape(r["status"].upper())}</td><td>{html.escape(r["reason"])}</td></tr>'
             for m, r in sorted(registry.items()))
         table = f"<table><tr><th>metric</th><th>state</th><th>why</th></tr>{rows}</table>"
     else:
