@@ -61,7 +61,7 @@ def _svg(manifest):
     return "\n".join(out)
 
 
-def render_site(manifest: dict, registry: dict) -> str:
+def render_site(manifest: dict, registry: dict, docs_link: bool = True) -> str:
     if registry:
         rows = "\n".join(
             f'<tr class="{html.escape(r["status"])}"><td>{html.escape(m)}</td><td>{html.escape(r["status"].upper())}</td><td>{html.escape(r["reason"])}</td></tr>'
@@ -69,6 +69,7 @@ def render_site(manifest: dict, registry: dict) -> str:
         table = f"<table><tr><th>metric</th><th>state</th><th>why</th></tr>{rows}</table>"
     else:
         table = "<p>No registry found: the agent serves nothing (fail closed).</p>"
+    link = '<p><a href="dbt-docs/index.html">dbt docs (full lineage, columns, tests)</a></p>' if docs_link else ""
     return f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The agent that says no</title>
 <style>body{{font:16px/1.5 system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;color:#111;background:#fff}}
@@ -81,17 +82,18 @@ tr.refused td:nth-child(2){{color:#b00020;font-weight:600}}tr.served td:nth-chil
 {_svg(manifest)}
 <h2>State of each metric</h2>
 {table}
-<p><a href="dbt-docs/index.html">dbt docs (full lineage, columns, tests)</a></p>
+{link}
 </html>"""
 
 
-def main(manifest_path, registry_path, out_path):
+def main(manifest_path, registry_path, out_path, docs_link=True):
     manifest = json.loads(Path(manifest_path).read_text())
     p = Path(registry_path)
     registry = json.loads(p.read_text()) if p.exists() else {}
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
-    Path(out_path).write_text(render_site(manifest, registry))
+    Path(out_path).write_text(render_site(manifest, registry, docs_link))
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    args = [a for a in sys.argv[1:] if a != "--public"]
+    main(*args[:3], docs_link="--public" not in sys.argv)

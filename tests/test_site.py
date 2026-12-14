@@ -74,3 +74,18 @@ def test_chain_goes_through_the_registry_to_the_agent(manifest):
 def test_status_is_escaped_too(manifest):
     html = render_site(manifest, {"m": {"status": "<b>x", "reason": ""}})
     assert "<b>x" not in html
+
+
+def test_public_page_has_no_link_to_the_raw_dbt_docs(manifest):
+    assert "dbt-docs" in render_site(manifest, REG)
+    assert "dbt-docs" not in render_site(manifest, REG, docs_link=False)
+
+
+def test_cli_public_flag_drops_docs_link(tmp_path):
+    import json, subprocess, sys
+    m = tmp_path / "m.json"; m.write_text(json.dumps({"nodes": {}, "sources": {}, "parent_map": {}}))
+    r = tmp_path / "r.json"; r.write_text("{}")
+    out = tmp_path / "p" / "index.html"
+    root = Path(__file__).resolve().parents[1]
+    subprocess.run([sys.executable, str(root / "scripts/build_site.py"), str(m), str(r), str(out), "--public"], check=True)
+    assert "dbt-docs" not in out.read_text()

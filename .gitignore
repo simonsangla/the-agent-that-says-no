@@ -10,3 +10,4 @@ registry.json
 dbt_project/.user.yml
 site-build/
 site/
+public/
