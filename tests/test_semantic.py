@@ -74,3 +74,30 @@ def test_dbt_test_fails_when_a_golden_metric_has_no_definition(tmp_path):
         assert b.returncode == 0, b.stdout
     r = run_dbt_test(db)
     assert r.returncode != 0 and "assert_every_golden_metric_is_defined" in r.stdout
+
+
+def _run_cli(db, tmp_path, *extra):
+    from agent_says_no.cli import main
+    out = tmp_path / "reg.json"
+    rc = main([str(db), str(out), *extra])
+    return rc, json.loads(out.read_text())
+
+
+def test_running_agent_refuses_a_metric_its_instructions_do_not_list(clean_db, tmp_path):
+    instr = tmp_path / "i.md"
+    instr.write_text("## Allowed metrics\n- `rentals_count`: x\n")
+    rc, reg = _run_cli(clean_db, tmp_path, "--instructions", str(instr))
+    assert rc == 1
+    assert reg["rentals_count"]["status"] == "served"
+    assert reg["total_revenue_eur"]["status"] == "refused" and "instructions" in reg["total_revenue_eur"]["reason"]
+
+
+def test_running_agent_without_an_instructions_file_serves_nothing(clean_db, tmp_path):
+    rc, reg = _run_cli(clean_db, tmp_path, "--instructions", str(tmp_path / "missing.md"))
+    assert rc == 1 and all(r["status"] == "refused" for r in reg.values())
+    assert all("instructions" in r["reason"] for r in reg.values())
+
+
+def test_running_agent_reads_the_committed_instructions_by_default(clean_db, tmp_path):
+    rc, reg = _run_cli(clean_db, tmp_path)
+    assert rc == 0 and all(r["status"] == "served" for r in reg.values())
