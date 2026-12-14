@@ -128,7 +128,7 @@ def test_story_claims_only_what_a_recorded_run_shows(manifest):
     assert "checks are green" not in html and "checks are red" not in html
     assert "On the main branch, a gap also opens a GitHub issue" in html
     assert "a GitHub issue is opened" not in html
-    assert "fails" in html and "refuse that question" in html
+    assert "fails" in html and "refuses that question" in html
 
 
 def test_empty_manifest_still_renders(manifest):

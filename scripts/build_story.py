@@ -44,6 +44,8 @@ def _diagram(manifest):
     depth = _layers(edges) if edges else {}
     for n in kind:
         depth.setdefault(n, 0)
+    if not kind:
+        return '<svg viewBox="0 0 10 10" role="img" aria-label="No steps found"></svg>'
     cols = {}
     for n, d in sorted(depth.items()):
         cols.setdefault(d, []).append(n)
@@ -82,12 +84,14 @@ def render_story(manifest: dict, runs: dict) -> str:
     q = next((q for q, r in drill["replies"].items() if r["refused"]), next(iter(drill["replies"])))
     metric = bad or "total_revenue_eur"
     ok_reply, bad_reply = clean["replies"][q], drill["replies"][q]
+    if ok_reply["refused"] or not bad_reply["refused"]:
+        raise ValueError("the recorded runs do not show a clean answer and a drift refusal: not publishing a misleading page")
     fig_ok, fig_bad = clean["figures"][metric], drill["figures"][metric]
     flag = drill["flags"][0] if drill["flags"] else None
     served_clean = sum(1 for r in clean["registry"].values() if r["status"] == "served")
     served_drill = sum(1 for r in drill["registry"].values() if r["status"] == "served")
     n = len(clean["registry"])
-    alert = (f'<div class="alert"><b>Alert:</b> the gap is recorded for the data owner ({_e(fig_bad)} against {_e(fig_ok)}) and a GitHub issue is opened.</div>'
+    alert = (f'<div class="alert"><b>Alert:</b> the gap is recorded for the data owner ({_e(fig_bad)} against {_e(fig_ok)}). On the main branch, a gap also opens a GitHub issue.</div>'
              if flag else "")
     return f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -129,11 +133,11 @@ svg{{width:100%;height:auto;display:block}}svg text{{fill:var(--fg);font:12px sy
 <div class="steps">
 <div class="step"><div class="no">1</div><h3>The business sets the rules</h3><p>For each question, the business writes the expected result and how much difference is acceptable.</p><span class="tag">Working today</span></div>
 <div class="step"><div class="no">2</div><h3>The assistant is set up from those rules</h3><p>Its reference file and its instructions are generated from the same rules. The simulated assistant only answers the questions listed there. They are not loaded into Snowflake.</p><span class="tag">Working today</span></div>
-<div class="step"><div class="no">3</div><h3>Every change is checked</h3><p>Each time the data or the code changes, the assistant is asked every question and its answers are compared with the expected results. A gap opens a GitHub issue for the data owner.</p><span class="tag">Working today</span></div>
+<div class="step"><div class="no">3</div><h3>Every change is checked</h3><p>Each time the data or the code changes, the assistant is asked every question and its answers are compared with the expected results. On the main branch, a gap also opens a GitHub issue for the data owner.</p><span class="tag">Working today</span></div>
 </div></section>
 <section><h2>The flow, drawn from the project itself</h2>
 {_diagram(manifest)}
-<p class="mut">This diagram is generated from the project's own description at every build, so a new step shows up here by itself. Boxes outlined in amber are checks; the blue box is the assistant.</p></section>
+<p class="mut">This diagram is generated from the project's own description at every build, so a new step shows up here by itself. Boxes outlined in amber are checks; the blue box is the assistant. When a comparison fails, the assistant refuses that question.</p></section>
 <section><h2>Same question, two situations</h2>
 <p class="mut">Question: <b>{_e(q)}</b> The business expects <b>{_e(fig_ok)}</b>.</p>
 <div class="cases">
@@ -141,13 +145,13 @@ svg{{width:100%;height:auto;display:block}}svg text{{fill:var(--fg);font:12px sy
 <div class="lbl">Figure in the data</div><div class="big">{_e(fig_ok)}</div>
 <div class="lbl">What the assistant says</div><div class="reply">{_e(ok_reply["text"])}</div>
 <div class="lbl">Outcome</div><span class="state served">ANSWERED</span>
-<p class="mut" style="margin:.6rem 0 0">The checks are green. {served_clean} of {n} questions are answered.</p></div>
+<p class="mut" style="margin:.6rem 0 0">The comparison with the expected results passes. {served_clean} of {n} questions are answered.</p></div>
 <div class="case no"><h3>Case 2 · One price is wrong in the data</h3>
 <div class="lbl">Figure in the data</div><div class="big">{_e(fig_bad)}</div>
 <div class="lbl">What the assistant says</div><div class="reply">{_e(bad_reply["text"])}</div>
 <div class="lbl">Outcome</div><span class="state refused">REFUSED</span> <span class="mut">and the gap is recorded</span>
 {alert}
-<p class="mut" style="margin:.6rem 0 0">The checks are red. {served_drill} of {n} questions are still answered.</p></div>
+<p class="mut" style="margin:.6rem 0 0">The comparison with the expected results fails. {served_drill} of {n} questions are still answered.</p></div>
 </div>
 <p class="mut">Both columns are the real output of the project's code, recorded during this build: once on clean figures, once on a copy where one rental price was changed. The assistant is simulated with fixed behaviour, not a live AI model.</p></section>
 <section><h2>Code and next step</h2>
