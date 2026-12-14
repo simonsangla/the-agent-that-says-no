@@ -72,3 +72,24 @@ def test_parse_files_reads_one_json_object_per_line_and_refuses_3000():
     assert [f["filename"] for f in parse_files(lines)] == ["a", "b"]
     with pytest.raises(ValueError):
         parse_files("\n".join('{"filename":"f%d","status":"added"}' % i for i in range(3000)))
+
+
+@pytest.mark.parametrize("path", [
+    "pytest.ini", "setup.cfg", "tox.ini", "conftest.py", "sitecustomize.py",
+    "dbt_project/tests/assert_warehouse_matches_golden.sql", "dbt_project/dbt_project.yml",
+    "dbt_project/models/golden_check.sql", "dbt_project/profiles.yml",
+    "src/agent_says_no/gate.py", "src/agent_says_no/compare.py", "new_root_file.py"])
+def test_anything_outside_the_allowlist_stays_manual(path):
+    ok, why = decide_files([{"filename": path, "status": "modified"}], [], False)
+    assert not ok and "not in allowlist" in why
+
+
+@pytest.mark.parametrize("path", ["README.md", "docs/plans/x.md", "dbt_project/seeds/rentals.csv", "LICENSE"])
+def test_docs_and_data_refresh_are_automatic(path):
+    assert decide_files([{"filename": path, "status": "modified"}], [], False) == (True, "eligible")
+
+
+def test_previous_filename_is_checked_on_its_own():
+    # status 'modified' with a previous_filename outside the allowlist must still be refused
+    f = [{"filename": "docs/a.md", "previous_filename": "src/agent_says_no/gate.py", "status": "modified"}]
+    assert not decide_files(f, [], False)[0]
