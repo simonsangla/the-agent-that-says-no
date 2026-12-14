@@ -19,3 +19,13 @@ def test_registry_step_always_runs():
     raw = yaml.safe_load(WF.read_text())["jobs"]["gate"]["steps"]
     reg = next(s for s in raw if "registry" in s.get("name", ""))
     assert reg.get("if") == "always()"
+
+
+def test_ci_builds_and_uploads_the_static_site_after_the_registry():
+    names = steps()
+    reg = next(i for i, n in enumerate(names) if "registry" in n.lower() and "write" in n.lower())
+    site = next(i for i, n in enumerate(names) if n.startswith("Static site"))
+    assert site > reg
+    raw = yaml.safe_load(WF.read_text())["jobs"]["gate"]["steps"]
+    up = [s for s in raw if s.get("with", {}).get("name") == "site"]
+    assert up and up[0].get("if") == "always()"
