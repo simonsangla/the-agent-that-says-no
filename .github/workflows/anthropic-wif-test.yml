@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      ANTHROPIC_FEDERATION_RULE_ID: fdrl_01EoQK5eeB6wJRAUBTZdpzaH
+      ANTHROPIC_FEDERATION_RULE_ID: ${{ github.event_name == 'push' && 'fdrl_01EoQK5eeB6wJRAUBTZdpzaH' || 'fdrl_01G6UKpUoV3U4imed1D2YT2n' }}
       ANTHROPIC_SERVICE_ACCOUNT_ID: svac_01T7XAoJcEztxztA3StyyMmM
       ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
       ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
