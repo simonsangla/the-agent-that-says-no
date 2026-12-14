@@ -7,7 +7,8 @@ import sys
 PROTECTED_PREFIXES = (".claude/", ".github/", "scripts/", "tests/", "pyproject.toml",
                       "dbt_project/seeds/golden_questions.csv")
 # Allowlist: everything else (any code, test, config, dbt model, new root file) is merged by a human.
-ALLOWED_PREFIXES = ("docs/", "README.md", "LICENSE", "dbt_project/seeds/rentals.csv")
+ALLOWED_EXACT = {"README.md", "LICENSE", "dbt_project/seeds/rentals.csv"}
+ALLOWED_DOC_SUFFIXES = (".md", ".txt", ".png")  # inert files only: nothing under docs/ is ever executed
 MIGRATION_MARKERS = ("migration",)
 MAX_FILES = 3000  # GitHub lists at most 3000 files of a PR
 
@@ -26,7 +27,7 @@ def decide(files, labels, draft, deleted=()):
             return False, f"protected path: {f}"
         if any(m in f.lower() for m in MIGRATION_MARKERS):
             return False, f"migration path: {f}"
-        if not f.startswith(ALLOWED_PREFIXES):
+        if ".." in f.split("/") or not (f in ALLOWED_EXACT or (f.startswith("docs/") and f.endswith(ALLOWED_DOC_SUFFIXES))):
             return False, f"not in allowlist: {f}"
     return True, "eligible"
 
