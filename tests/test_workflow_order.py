@@ -29,3 +29,10 @@ def test_ci_builds_and_uploads_the_static_site_after_the_registry():
     raw = yaml.safe_load(WF.read_text())["jobs"]["gate"]["steps"]
     up = [s for s in raw if s.get("with", {}).get("name") == "site"]
     assert up and up[0].get("if") == "always()"
+
+
+def test_site_step_uses_an_absolute_dbt_target_path_and_hides_no_failure():
+    raw = yaml.safe_load(WF.read_text())["jobs"]["gate"]["steps"]
+    run = next(s for s in raw if s.get("name", "").startswith("Static site"))["run"]
+    assert '--target-path "$PWD/site-build"' in run  # dbt resolves a relative target path against the project dir
+    assert "|| true" not in run and "|| dbt parse" not in run

@@ -57,3 +57,20 @@ def test_reason_is_html_escaped(manifest):
 def test_no_registry_means_nothing_is_shown_as_served(manifest):
     html = render_site(manifest, {})
     assert "SERVED" not in html and "no registry" in html.lower()
+
+
+def test_layers_put_every_source_left_of_its_target(manifest):
+    from scripts.build_site import _layers
+    edges = [(a.split(".")[-1], b.split(".")[-1]) for a, b in edges_from_manifest(manifest)] + [("golden_check", "registry")]
+    d = _layers(edges)
+    assert all(d[a] < d[b] for a, b in edges)
+
+
+def test_chain_goes_through_the_registry_to_the_agent(manifest):
+    html = render_site(manifest, REG)
+    assert "registry.json (served / refused)" in html
+
+
+def test_status_is_escaped_too(manifest):
+    html = render_site(manifest, {"m": {"status": "<b>x", "reason": ""}})
+    assert "<b>x" not in html
