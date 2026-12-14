@@ -93,3 +93,17 @@ def test_previous_filename_is_checked_on_its_own():
     # status 'modified' with a previous_filename outside the allowlist must still be refused
     f = [{"filename": "docs/a.md", "previous_filename": "src/agent_says_no/gate.py", "status": "modified"}]
     assert not decide_files(f, [], False)[0]
+
+
+@pytest.mark.parametrize("path", [
+    "docs/test_evil.py", "docs/conftest.py", "docs/run.sh", "docs/x.yml", "LICENSE.d/test_y.py", "LICENSE_x/conftest.py",
+    "LICENSE.py", "README.md.d/conftest.py", "README.md.foo", "dbt_project/seeds/rentals.csv.yml",
+    "dbt_project/seeds/rentals.csv.bak", "docs/../.github/x.md"])
+def test_prefix_tricks_and_executable_docs_stay_manual(path):
+    assert not decide_files([{"filename": path, "status": "added"}], [], False)[0]
+
+
+@pytest.mark.parametrize("path", ["docs/guide.md", "docs/sub/dir/img.png", "docs/notes.txt", "README.md", "LICENSE",
+                                  "dbt_project/seeds/rentals.csv"])
+def test_exact_allowlist_entries_are_automatic(path):
+    assert decide_files([{"filename": path, "status": "added"}], [], False)[0]
