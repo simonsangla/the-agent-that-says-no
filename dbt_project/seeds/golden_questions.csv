@@ -1,0 +1,5 @@
+question_id,metric,question,expected_value,tolerance
+Q1,total_revenue_eur,What is our total revenue in euros?,417.0,0.01
+Q2,rentals_count,How many rentals did we have?,60,0.0
+Q3,avg_duration_min,What is the average rental duration in minutes?,59.5,0.01
+Q4,active_riders,How many distinct riders rented a bike?,12,0.0
