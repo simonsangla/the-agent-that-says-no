@@ -9,10 +9,11 @@ PROTECTED_PREFIXES = (".claude/", ".github/", "scripts/", "tests/", "pyproject.t
 # Allowlist: everything else (any code, test, config, dbt model, new root file) is merged by a human.
 ALLOWED_EXACT = {"README.md", "LICENSE", "dbt_project/seeds/rentals.csv"}
 ALLOWED_DOC_SUFFIXES = (".md", ".txt", ".png")  # inert files only: nothing under docs/ is ever executed
-# Code (Simon, rule 8, 2026-12-14): the package, dbt models and the generated agent files merge when CI is green.
-# The tests, CI, merge script and gate configuration stay protected above, so a code PR cannot weaken what judges it.
+# Generated agent files and business definitions (checked in CI by a sync test) merge when CI is green.
+# NOT code: any .py under src/ runs inside the PR's own CI and the serve/refuse path (gate, compare, golden_check) is the
+# judge itself, so a code PR could neutralise the tests that judge it (reviewed 2026-12-14). Code stays human-merged.
 ALLOWED_CODE_EXACT = {"dbt_project/seeds/metric_definitions.csv"}
-CODE_DIRS = (("src/agent_says_no/", ".py"), ("dbt_project/models/", ".sql"), ("agent/", (".md", ".yaml")))
+CODE_DIRS = (("agent/", (".md", ".yaml")),)
 MIGRATION_MARKERS = ("migration",)
 MAX_FILES = 3000  # GitHub lists at most 3000 files of a PR
 
