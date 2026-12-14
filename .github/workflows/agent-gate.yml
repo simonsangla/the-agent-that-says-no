@@ -1,4 +1,6 @@
 name: agent-gate
+permissions:
+  contents: read
 on:
   push:
     branches: [main]

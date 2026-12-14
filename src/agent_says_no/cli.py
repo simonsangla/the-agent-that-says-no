@@ -9,6 +9,9 @@ def main(argv):
     db, out = argv[0], argv[1]
     bias = {k: float(v) for k, v in (a.split("=") for a in argv[2:])}
     reg = evaluate_warehouse(db)
+    if not reg.metrics():
+        print("no golden metric evaluated: refusing everything (fail closed)")
+        return 2
     eval_agent(StubAgent(db, bias=bias), load_golden(db), reg, tries=3)
     reg.save(out)
     refused = [m for m in reg.metrics() if not reg.is_served(m)]

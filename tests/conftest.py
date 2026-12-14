@@ -27,7 +27,7 @@ def clean_db(tmp_path_factory):
 
 @pytest.fixture
 def drifted_db(tmp_path):
-    # a refresh duplicates every price x2 on one row: revenue drifts, counts do not
+    # a refresh duplicates every price x10 on one row: revenue drifts, counts do not
     def corrupt(t):
         lines = t.splitlines()
         h, rows = lines[0], lines[1:]

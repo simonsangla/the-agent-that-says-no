@@ -23,6 +23,8 @@ class StubAgent:
         m = self.q2m.get(question)
         if m is None:
             return None
+        if m not in self.values:
+            return None
         return self.values[m] * self.bias.get(m, 1.0)
 
 
@@ -51,12 +53,19 @@ class ServingAgent:
 
     def ask(self, question: str) -> Reply:
         metric = self.q2m.get(question)
-        if metric is None or not self.reg.is_served(metric):
-            name = metric or "unknown metric"
-            why = self.reg.reason(metric) if metric else "question not covered by a validated metric"
-            with open(self.flags_path, "a") as f:
-                f.write(json.dumps({"metric": metric, "question": question, "reason": why}) + "\n")
+        if metric is None:
+            why = "question not covered by a validated metric"
+            self._flag(metric, question, why)
+            return Reply(f"I won't answer: {why}. Flag recorded.", None, True)
+        value = self.inner.answer(question) if self.reg.is_served(metric) else None
+        if value is None:
+            why = self.reg.reason(metric) if not self.reg.is_served(metric) else "agent returned no value"
+            self._flag(metric, question, why)
             return Reply(
-                f"I won't answer on '{name}': {why}. I spotted a deviation, it may need correcting. Flag raised for the data owner.",
+                f"I won't answer on '{metric}': {why}. I spotted a deviation, it may need correcting. Flag recorded for the data owner.",
                 None, True)
-        return Reply(f"{self.inner.answer(question)}", self.inner.answer(question), False)
+        return Reply(f"{value}", value, False)
+
+    def _flag(self, metric, question, why):
+        with open(self.flags_path, "a") as f:
+            f.write(json.dumps({"metric": metric, "question": question, "reason": why}) + "\n")
