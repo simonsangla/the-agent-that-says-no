@@ -13,5 +13,5 @@ exposures:
     type: application
     maturity: low
     owner: { name: Data owner (fictional) }
-    description: "The agent that answers business questions, simulated locally. Files generated for it - agent/semantic_model.yaml and agent/agent_instructions.md. Only the metric list is enforced so far, by ServingAgent allowed=."
+    description: "The agent that answers business questions, simulated locally. Files generated for it - agent/semantic_model.yaml and agent/agent_instructions.md. The running agent check enforces the metric list from the instructions file (fail closed if missing)."
     depends_on: [ref('agent_semantic'), ref('golden_check')]
