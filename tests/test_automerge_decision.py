@@ -1,7 +1,7 @@
 import pytest
 from scripts.automerge_decide import decide
 
-OK = ["src/agent_says_no/gate.py", "README.md"]
+OK = ["docs/plans/x.md", "README.md"]
 
 
 def test_plain_ready_pr_is_merged_automatically():
@@ -51,7 +51,7 @@ def test_removed_or_unknown_status_stays_manual():
 
 
 def test_modified_and_added_are_eligible():
-    fs = [{"filename": "a.md", "status": "modified"}, {"filename": "b.md", "status": "added"}]
+    fs = [{"filename": "docs/a.md", "status": "modified"}, {"filename": "docs/b.md", "status": "added"}]
     assert decide_files(fs, [], False) == (True, "eligible")
 
 
