@@ -20,5 +20,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PRS: ${{ join(github.event.workflow_run.pull_requests.*.number, ' ') }}
+          CI_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          for n in $PRS; do python3 scripts/automerge_decide.py "$n"; done
+          for n in $PRS; do python3 scripts/automerge_decide.py "$n" "$CI_SHA"; done
