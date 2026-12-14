@@ -30,8 +30,9 @@ def test_pages_permissions_are_minimal_and_deploy_uses_the_pages_action():
 
 def test_gate_builds_a_public_folder_without_raw_dbt_json():
     steps = load(GATE)["jobs"]["gate"]["steps"]
-    run = next(s for s in steps if s.get("name", "").startswith("Static site"))["run"]
-    assert "--public" in run and "public/index.html" in run
+    run = next(s for s in steps if s.get("name", "").startswith("Drill run"))["run"]
+    assert "build_story.py" in run and "test \"$rc\" -eq 1" in run
+    assert "public/index.html" in run and "--public" not in run
     pub = next(s for s in steps if s.get("with", {}).get("name") == "pages")
     assert pub["with"]["path"] == "public" and pub.get("if") == "always()"
     assert "manifest.json" not in pub["with"]["path"]

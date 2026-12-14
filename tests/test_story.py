@@ -54,6 +54,13 @@ def test_graph_is_derived_from_the_manifest_not_drawn_by_hand(manifest):
     assert {n["name"]: n["kind"] for n in nodes}["ai_agent"] == "exposure"
 
 
+def test_generic_column_checks_do_not_clutter_the_diagram(manifest):
+    m = json.loads(json.dumps(manifest))
+    m["nodes"]["test.p.not_null_x"] = {"resource_type": "test", "name": "not_null_x", "test_metadata": {"name": "not_null"},
+                                      "depends_on": {"nodes": ["model.p.metrics"]}}
+    assert "not_null_x" not in {n["name"] for n in graph_from_manifest(m)[0]}
+
+
 RUNS = {"clean": {"figures": {"total_revenue_eur": 417.0},
                   "replies": {REVENUE_Q: {"text": "417.0", "value": 417.0, "refused": False}}, "flags": [],
                   "registry": {"total_revenue_eur": {"status": "served", "reason": ""}}},
