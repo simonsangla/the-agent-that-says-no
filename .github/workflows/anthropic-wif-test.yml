@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      seed_drift:
+        description: 'Seed a revenue drift (480.0 vs signed 417.0): the real agent must refuse'
+        type: boolean
+        default: false
 permissions:
   contents: read
   id-token: write
@@ -51,5 +56,8 @@ jobs:
         run: |
           curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" \
             | python3 -c 'import json,sys; sys.stdout.write(json.load(sys.stdin)["value"])' > "$RUNNER_TEMP/id-token"
+      - name: Seed a drift (only when asked; the real agent must then refuse)
+        if: ${{ inputs.seed_drift }}
+        run: sed -i 's/^\(1,106,2026-11-05,60,\)7.0/\170.0/' dbt_project/seeds/rentals.csv && dbt seed --project-dir dbt_project && dbt run --project-dir dbt_project
       - name: "Real agent, one question: model writes SQL, DuckDB checks the signed value"
         run: python scripts/real_agent_check.py wh.duckdb
