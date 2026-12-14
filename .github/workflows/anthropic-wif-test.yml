@@ -47,5 +47,9 @@ jobs:
           pip install -e . anthropic
           dbt seed --project-dir dbt_project
           dbt run --project-dir dbt_project
+      - name: Fetch a NEW GitHub OIDC token for the second call (the first one is single-use)
+        run: |
+          curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" \
+            | python3 -c 'import json,sys; sys.stdout.write(json.load(sys.stdin)["value"])' > "$RUNNER_TEMP/id-token"
       - name: "Real agent, one question: model writes SQL, DuckDB checks the signed value"
         run: python scripts/real_agent_check.py wh.duckdb
