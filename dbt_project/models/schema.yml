@@ -1,0 +1,17 @@
+version: 2
+models:
+  - name: agent_semantic
+    columns:
+      - name: metric
+        data_tests: [unique, not_null]
+      - name: description
+        data_tests: [not_null]
+      - name: owner
+        data_tests: [not_null]
+exposures:
+  - name: ai_agent
+    type: application
+    maturity: low
+    owner: { name: Data owner (fictional) }
+    description: "The agent that answers business questions, simulated locally. Files generated for it - agent/semantic_model.yaml and agent/agent_instructions.md. The running agent check enforces the metric list from the instructions file (fail closed if missing)."
+    depends_on: [ref('agent_semantic'), ref('golden_check')]

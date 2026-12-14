@@ -1,0 +1,5 @@
+metric,description,owner,unit
+total_revenue_eur,Sum of the price of every rental,Finance (fictional),EUR
+rentals_count,Number of rentals,Operations (fictional),rentals
+avg_duration_min,Average rental duration,Operations (fictional),minutes
+active_riders,Number of distinct riders who rented at least once,Marketing (fictional),riders
