@@ -38,3 +38,14 @@ jobs:
                                      messages=[{"role": "user", "content": "Reply with OK."}])
           print("reply:", next(b.text for b in m.content if b.type == "text"))
           PY
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Build warehouse (dbt seed + run)
+        env: { DBT_PROFILES_DIR: dbt_project, DBT_DUCKDB_PATH: wh.duckdb }
+        run: |
+          pip install -e . anthropic
+          dbt seed --project-dir dbt_project
+          dbt run --project-dir dbt_project
+      - name: "Real agent, one question: model writes SQL, DuckDB checks the signed value"
+        run: python scripts/real_agent_check.py wh.duckdb
