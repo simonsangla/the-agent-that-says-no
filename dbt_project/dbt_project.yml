@@ -1,0 +1,7 @@
+name: bike_demo
+version: "0.1.0"
+profile: bike_demo
+config-version: 2
+seed-paths: [seeds]
+model-paths: [models]
+test-paths: [tests]

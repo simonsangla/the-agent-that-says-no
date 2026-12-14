@@ -1,0 +1,6 @@
+bike_demo:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('DBT_DUCKDB_PATH', 'wh.duckdb') }}"
