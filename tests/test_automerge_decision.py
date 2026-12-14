@@ -34,3 +34,41 @@ def test_deletions_or_migrations_stay_manual():
 
 def test_empty_file_list_is_not_eligible_fail_closed():
     assert decide([], [], draft=False)[0] is False
+
+
+from scripts.automerge_decide import decide_files, head_matches, parse_files
+
+
+def test_rename_away_from_protected_path_stays_manual():
+    files = [{"filename": "docs/x.sh", "previous_filename": ".claude/hooks/x.sh", "status": "renamed"}]
+    ok, why = decide_files(files, [], draft=False)
+    assert not ok and ".claude/hooks/x.sh" in why
+
+
+def test_removed_or_unknown_status_stays_manual():
+    assert not decide_files([{"filename": "a.md", "status": "removed"}], [], False)[0]
+    assert not decide_files([{"filename": "a.md", "status": "copied"}], [], False)[0]
+
+
+def test_modified_and_added_are_eligible():
+    fs = [{"filename": "a.md", "status": "modified"}, {"filename": "b.md", "status": "added"}]
+    assert decide_files(fs, [], False) == (True, "eligible")
+
+
+@pytest.mark.parametrize("path", [".github/CODEOWNERS", ".claude/agents/x.md", "tests/test_gate.py",
+                                  "dbt_project/seeds/golden_questions.csv", "pyproject.toml", "scripts/other.py"])
+def test_gate_and_rule_inputs_stay_manual(path):
+    assert not decide_files([{"filename": path, "status": "modified"}], [], False)[0]
+
+
+def test_head_must_equal_the_ci_tested_head():
+    assert head_matches("abc", "abc")
+    assert not head_matches("abc", "def")
+    assert not head_matches("", "abc")
+
+
+def test_parse_files_reads_one_json_object_per_line_and_refuses_3000():
+    lines = '{"filename":"a","status":"added"}\n{"filename":"b","status":"added"}\n'
+    assert [f["filename"] for f in parse_files(lines)] == ["a", "b"]
+    with pytest.raises(ValueError):
+        parse_files("\n".join('{"filename":"f%d","status":"added"}' % i for i in range(3000)))
