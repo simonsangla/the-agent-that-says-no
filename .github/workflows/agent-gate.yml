@@ -38,6 +38,7 @@ jobs:
           python scripts/build_site.py site-build/manifest.json registry.json site/index.html
           mkdir -p site/dbt-docs
           cp site-build/index.html site-build/manifest.json site-build/catalog.json site/dbt-docs/
+          python scripts/build_site.py site-build/manifest.json registry.json public/index.html --public
       - name: Unit and integration tests
         if: always()
         run: python -m pytest -q
@@ -47,3 +48,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: site, path: site }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pages, path: public }
