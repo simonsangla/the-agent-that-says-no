@@ -27,7 +27,12 @@ def _layers(edges):
     for _ in range(len(nodes)):
         for a, b in edges:
             depth[b] = max(depth[b], depth[a] + 1)
-    return depth
+    # a source sits right before its first consumer, so no edge runs behind an unrelated box
+    targets = {b for _, b in edges}
+    for n in [n for n in nodes if n not in targets]:
+        depth[n] = min(depth[b] for a, b in edges if a == n) - 1
+    shift = min(depth.values())
+    return {n: d - shift for n, d in depth.items()}
 
 
 def _svg(manifest):
@@ -69,7 +74,7 @@ def render_site(manifest: dict, registry: dict) -> str:
 @media(prefers-color-scheme:dark){{body{{color:#eee;background:#111}}}}
 table{{border-collapse:collapse;width:100%}}td,th{{border-bottom:1px solid #8884;padding:.4rem;text-align:left}}
 tr.refused td:nth-child(2){{color:#b00020;font-weight:600}}tr.served td:nth-child(2){{color:#0a6b2d;font-weight:600}}
-.node{{fill:none;stroke:currentColor}}.agent{{stroke-width:2.5}}text{{fill:currentColor}}</style>
+.node{{fill:Canvas;stroke:currentColor}}.agent{{stroke-width:2.5}}text{{fill:currentColor}}</style>
 <h1>The agent that says no</h1>
 <h2>From signed expected values to a refusal</h2>
 {_svg(manifest)}
