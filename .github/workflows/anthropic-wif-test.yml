@@ -58,6 +58,7 @@ jobs:
             | python3 -c 'import json,sys; sys.stdout.write(json.load(sys.stdin)["value"])' > "$RUNNER_TEMP/id-token"
       - name: Seed a drift (only when asked; the real agent must then refuse)
         if: ${{ inputs.seed_drift }}
+        env: { DBT_PROFILES_DIR: dbt_project, DBT_DUCKDB_PATH: wh.duckdb }
         run: sed -i 's/^\(1,106,2026-11-05,60,\)7.0/\170.0/' dbt_project/seeds/rentals.csv && dbt seed --project-dir dbt_project && dbt run --project-dir dbt_project
       - name: "Real agent, one question: model writes SQL, DuckDB checks the signed value"
         run: python scripts/real_agent_check.py wh.duckdb
