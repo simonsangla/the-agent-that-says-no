@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.duckdb
+target/
+logs/
+.pytest_cache/
+flags.jsonl
+registry.json
+*.egg-info/
