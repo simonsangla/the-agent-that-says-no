@@ -71,6 +71,8 @@ def main(pr: str, ci_sha: str) -> int:
     print(f"PR {pr}: {'MERGE' if ok else 'MANUAL'} ({why})")
     if ok and info["state"] == "OPEN":
         gh("pr", "merge", pr, "--merge", "--match-head-commit", ci_sha)
+        # a merge made with GITHUB_TOKEN triggers no push workflow: run the gate on main explicitly
+        gh("workflow", "run", "agent-gate.yml", "--ref", "main")
     return 0
 
 
