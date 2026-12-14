@@ -77,14 +77,17 @@ def test_parse_files_reads_one_json_object_per_line_and_refuses_3000():
 @pytest.mark.parametrize("path", [
     "pytest.ini", "setup.cfg", "tox.ini", "conftest.py", "sitecustomize.py",
     "dbt_project/tests/assert_warehouse_matches_golden.sql", "dbt_project/dbt_project.yml",
-    "dbt_project/models/golden_check.sql", "dbt_project/profiles.yml",
-    "src/agent_says_no/gate.py", "src/agent_says_no/compare.py", "new_root_file.py"])
+    "dbt_project/models/schema.yml", "dbt_project/profiles.yml", "dbt_project/seeds/golden_questions.csv.bak",
+    "src/agent_says_no/data.json", "src/other_pkg/x.py", "src/agent_says_no/sub/x.py", "new_root_file.py"])
 def test_anything_outside_the_allowlist_stays_manual(path):
     ok, why = decide_files([{"filename": path, "status": "modified"}], [], False)
     assert not ok and "not in allowlist" in why
 
 
-@pytest.mark.parametrize("path", ["README.md", "docs/plans/x.md", "dbt_project/seeds/rentals.csv", "LICENSE"])
+@pytest.mark.parametrize("path", ["README.md", "docs/plans/x.md", "dbt_project/seeds/rentals.csv", "LICENSE",
+                                  "src/agent_says_no/gate.py", "src/agent_says_no/compare.py", "src/agent_says_no/new_module.py",
+                                  "dbt_project/models/golden_check.sql", "dbt_project/models/new_metric.sql",
+                                  "dbt_project/seeds/metric_definitions.csv", "agent/semantic_model.yaml", "agent/agent_instructions.md"])
 def test_docs_and_data_refresh_are_automatic(path):
     assert decide_files([{"filename": path, "status": "modified"}], [], False) == (True, "eligible")
 
@@ -107,3 +110,21 @@ def test_prefix_tricks_and_executable_docs_stay_manual(path):
                                   "dbt_project/seeds/rentals.csv"])
 def test_exact_allowlist_entries_are_automatic(path):
     assert decide_files([{"filename": path, "status": "added"}], [], False)[0]
+
+
+def test_code_pr_that_also_touches_tests_or_ci_stays_manual():
+    f = [{"filename": "src/agent_says_no/gate.py", "status": "modified"}, {"filename": "tests/test_gate.py", "status": "modified"}]
+    assert not decide_files(f, [], False)[0]
+    f = [{"filename": "src/agent_says_no/gate.py", "status": "modified"}, {"filename": ".github/workflows/agent-gate.yml", "status": "modified"}]
+    assert not decide_files(f, [], False)[0]
+
+
+@pytest.mark.parametrize("status", ["removed", "renamed"])
+def test_code_deletion_or_rename_stays_manual(status):
+    f = [{"filename": "src/agent_says_no/gate.py", "status": status}]
+    assert not decide_files(f, [], False)[0]
+
+
+def test_code_pr_that_is_a_draft_or_kept_stays_manual():
+    f = [{"filename": "src/agent_says_no/gate.py", "status": "modified"}]
+    assert not decide_files(f, [], True)[0] and not decide_files(f, ["keep"], False)[0]
