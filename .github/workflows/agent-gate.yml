@@ -46,7 +46,20 @@ jobs:
           python scripts/build_site.py site-build/manifest.json registry.json site/index.html
           mkdir -p site/dbt-docs
           cp site-build/index.html site-build/manifest.json site-build/catalog.json site/dbt-docs/
-          python scripts/build_site.py site-build/manifest.json registry.json public/index.html --public
+      - name: Drill run (a copy of the data with one price changed) and the public story page
+        if: always()
+        env: { DBT_PROFILES_DIR: drill, DBT_DUCKDB_PATH: drill.duckdb }
+        run: |
+          cp -r dbt_project drill
+          sed -i 's/^\(1,106,2026-11-05,60,\)7.0/\170.0/' drill/seeds/rentals.csv
+          dbt seed --project-dir drill
+          dbt run --project-dir drill
+          rc=0; python -m agent_says_no.cli drill.duckdb registry_drill.json || rc=$?
+          test "$rc" -eq 1  # the drill must make the agent refuse: any other exit code is a broken gate
+          python scripts/collect_runs.py wh.duckdb registry.json flags_clean.jsonl runs_clean.json
+          python scripts/collect_runs.py drill.duckdb registry_drill.json flags_drill.jsonl runs_drill.json
+          python -c "import json; json.dump({'clean': json.load(open('runs_clean.json')), 'drill': json.load(open('runs_drill.json'))}, open('runs.json', 'w'))"
+          python scripts/build_story.py site-build/manifest.json runs.json public/index.html
       - name: Unit and integration tests
         if: always()
         run: python -m pytest -q

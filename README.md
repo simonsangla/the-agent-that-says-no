@@ -9,7 +9,7 @@ An analytics agent that refuses to answer on a metric whose warehouse result no 
 4. **Per-metric registry** (served / refused + reason, fail closed). The serving agent reads it: a refused metric gets no number, a reason and a flag in `flags.jsonl`; other metrics keep being served.
 5. **CI** (`.github/workflows/agent-gate.yml`) runs on code changes, on seed changes, on a `repository_dispatch: data-refresh` event and daily. In this demo the warehouse is rebuilt from the committed seed, so the dispatch path is declared, not yet wired to a real refreshing pipeline (point `dbt run` at your real source for that).
 
-Example of a refusal: `I won't answer on 'total_revenue_eur': warehouse 4170.0 vs expected 417.0 (tolerance 1%). I spotted a deviation, it may need correcting. Flag recorded for the data owner.`
+Example of a refusal: `I won't answer on 'total_revenue_eur': the data shows 4170.0 but the business expects 417.0 (tolerance 1%). I spotted a deviation, it may need correcting. Flag recorded for the data owner.`
 
 ## Run it
 ```

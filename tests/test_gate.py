@@ -10,6 +10,6 @@ def test_clean_data_serves_every_metric(clean_db):
 def test_drift_refuses_only_the_affected_metric_with_reason(drifted_db):
     reg = evaluate_warehouse(drifted_db)
     assert not reg.is_served("total_revenue_eur")
-    assert "expected" in reg.reason("total_revenue_eur") and "warehouse" in reg.reason("total_revenue_eur")
+    assert "expects" in reg.reason("total_revenue_eur") and "the data shows" in reg.reason("total_revenue_eur")
     assert reg.is_served("rentals_count")
     assert reg.is_served("active_riders")

@@ -23,5 +23,5 @@ def evaluate_warehouse(db) -> Registry:
         if r["ok"]:
             reg.serve(r["metric"])
         else:
-            reg.refuse(r["metric"], f"warehouse {r['actual_value']} vs expected {r['expected_value']} (tolerance {r['tolerance']:.0%})")
+            reg.refuse(r["metric"], f"the data shows {r['actual_value']} but the business expects {r['expected_value']} (tolerance {r['tolerance']:.0%})")
     return reg

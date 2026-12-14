@@ -11,3 +11,9 @@ dbt_project/.user.yml
 site-build/
 site/
 public/
+drill/
+drill.duckdb
+registry_drill.json
+flags_*.jsonl
+runs*.json
+site-build/
