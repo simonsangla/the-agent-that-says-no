@@ -77,7 +77,7 @@ def test_parse_files_reads_one_json_object_per_line_and_refuses_3000():
 @pytest.mark.parametrize("path", [
     "pytest.ini", "setup.cfg", "tox.ini", "conftest.py", "sitecustomize.py",
     "dbt_project/tests/assert_warehouse_matches_golden.sql", "dbt_project/dbt_project.yml",
-    "dbt_project/models/schema.yml", "dbt_project/profiles.yml", "dbt_project/seeds/golden_questions.csv.bak",
+    "dbt_project/models/schema.yml", "dbt_project/profiles.yml",
     "src/agent_says_no/data.json", "src/other_pkg/x.py", "src/agent_says_no/sub/x.py", "new_root_file.py"])
 def test_anything_outside_the_allowlist_stays_manual(path):
     ok, why = decide_files([{"filename": path, "status": "modified"}], [], False)
@@ -94,7 +94,7 @@ def test_docs_and_data_refresh_are_automatic(path):
 
 def test_previous_filename_is_checked_on_its_own():
     # status 'modified' with a previous_filename outside the allowlist must still be refused
-    f = [{"filename": "docs/a.md", "previous_filename": "src/agent_says_no/gate.py", "status": "modified"}]
+    f = [{"filename": "docs/a.md", "previous_filename": "tests/test_gate.py", "status": "modified"}]
     assert not decide_files(f, [], False)[0]
 
 

@@ -9,8 +9,21 @@ PROTECTED_PREFIXES = (".claude/", ".github/", "scripts/", "tests/", "pyproject.t
 # Allowlist: everything else (any code, test, config, dbt model, new root file) is merged by a human.
 ALLOWED_EXACT = {"README.md", "LICENSE", "dbt_project/seeds/rentals.csv"}
 ALLOWED_DOC_SUFFIXES = (".md", ".txt", ".png")  # inert files only: nothing under docs/ is ever executed
+# Code (Simon, rule 8, 2026-12-14): the package, dbt models and the generated agent files merge when CI is green.
+# The tests, CI, merge script and gate configuration stay protected above, so a code PR cannot weaken what judges it.
+ALLOWED_CODE_EXACT = {"dbt_project/seeds/metric_definitions.csv"}
+CODE_DIRS = (("src/agent_says_no/", ".py"), ("dbt_project/models/", ".sql"), ("agent/", (".md", ".yaml")))
 MIGRATION_MARKERS = ("migration",)
 MAX_FILES = 3000  # GitHub lists at most 3000 files of a PR
+
+
+def _is_doc(f):
+    return f.startswith("docs/") and f.endswith(ALLOWED_DOC_SUFFIXES)
+
+
+def _is_code(f):
+    # direct children only: no sub-folder, so no conftest/__main__ tricks outside the listed extensions
+    return any(f.startswith(d) and "/" not in f[len(d):] and f.endswith(ext) for d, ext in CODE_DIRS)
 
 
 def decide(files, labels, draft, deleted=()):
@@ -27,7 +40,7 @@ def decide(files, labels, draft, deleted=()):
             return False, f"protected path: {f}"
         if any(m in f.lower() for m in MIGRATION_MARKERS):
             return False, f"migration path: {f}"
-        if ".." in f.split("/") or not (f in ALLOWED_EXACT or (f.startswith("docs/") and f.endswith(ALLOWED_DOC_SUFFIXES))):
+        if ".." in f.split("/") or not (f in ALLOWED_EXACT or f in ALLOWED_CODE_EXACT or _is_doc(f) or _is_code(f)):
             return False, f"not in allowlist: {f}"
     return True, "eligible"
 
